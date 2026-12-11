@@ -59,10 +59,11 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 .dl .bar{margin:0;flex:none}.bedrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;font-size:14px}.bedrow+.bedrow{border-top:1px solid var(--line)}.seg.wide{display:flex;margin:4px 0}.seg.wide label{flex:1;text-align:center}.hint{font-size:13px;color:var(--mute);margin:6px 0 10px}.lbl{display:block;font-size:15px;margin:8px 0 4px}select{width:100%;font:16px Figtree,sans-serif;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}.dl small{display:block;color:var(--mute);font-size:13px;margin-top:8px}
 @media(max-width:860px){.wrap{grid-template-columns:1fr}.stage{min-height:62vh}aside{max-height:none;position:static;border-left:0;border-top:1px solid var(--line)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+html:not(.files) .dl{display:none}
 </style>
 </head>
 <body>
-<header><h1>Bonsai plate stand</h1><p>Drag the sliders, turn the model, download print-ready beds.</p></header>
+<header><h1>Bonsai plate stand</h1><p>Drag the sliders and turn the model.</p></header>
 <div class="wrap">
   <div class="stage" id="stage">
     <div id="busy">Loading the 3D engine…</div>
@@ -98,6 +99,7 @@ import Module from './vendor/manifold.js';
 import { build, pack, stl, threemf, mul, T, DEFAULTS, PATTERNS, BARKS, overhangs } from './geometry.js';
 {
 const $ = id => document.getElementById(id);
+if (new URLSearchParams(location.search).has("files")) document.documentElement.classList.add("files");
 const IN = 25.4, KEY = 'bonsai-stand-v4';
 const BEDS = {
   bambu: { name: 'Bambu Lab X1 / P1 / A1 — 256 mm', w: 256, d: 256, h: 256 },
