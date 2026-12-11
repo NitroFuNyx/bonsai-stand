@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bonsai Plate Stand</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm maker's configurator — few words, the model does the talking.
+   IDEA: a nursery plant tag + the stand itself on a studio table.
+   PICTURE: the live 3D stand, filling most of the first screen.
+   COLOUR and TYPE: the product's own bonsai green #1F4D3A and plate cream #F2EAD6, sharp moss accent; Outfit + Figtree.
+   LAYOUT: big viewer left, one quiet column of controls right; stacks under 860px. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f2ead6,#0f1f18);--panel:light-dark(#fbf7ee,#152a21);--ink:light-dark(#13261d,#ece4cf);
+  --mute:light-dark(#5a6b61,#9fb1a6);--line:light-dark(#dfd4bb,#264236);--green:#1F4D3A;--acc:light-dark(#2f7d4f,#8fd19e);
+  --stage:light-dark(#e9dfc6,#0b1712);--warn:light-dark(#8a4b00,#f2b46a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding:18px max(3vw,16px) 10px}
+h1{font:700 clamp(26px,3.4vw,40px)/1.05 Outfit,sans-serif;margin:0;letter-spacing:-.01em;text-wrap:balance}
+header p{margin:0;color:var(--mute)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:0;min-height:calc(100vh - 80px)}
+.stage{position:relative;background:radial-gradient(circle at 50% 38%,light-dark(#fff8e8,#183328),var(--stage) 70%);min-height:520px}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:absolute;left:16px;bottom:14px;right:16px;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}
+.chip{background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;white-space:nowrap}
+.chip b{font-weight:600}
+#busy{position:absolute;top:64px;left:16px;font-size:14px;color:var(--mute)}
+.views{position:absolute;top:10px;left:12px;right:12px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px}.views>span{display:flex;gap:6px}.vmode button[aria-pressed=true]{background:var(--green);color:#f2ead6;border-color:var(--green)}
+aside{background:var(--panel);border-left:1px solid var(--line);padding:8px 20px 24px;overflow:auto;max-height:calc(100vh - 80px);position:sticky;top:0}
+details{border-bottom:1px solid var(--line);padding:6px 0}
+summary{font:500 18px/1.3 Outfit,sans-serif;cursor:pointer;padding:10px 0;list-style:none;display:flex;justify-content:space-between}
+summary::after{content:"+";color:var(--mute)}details[open]>summary::after{content:"–"}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:4px 10px;align-items:center;margin:6px 0 12px}
+.row label{font-size:15px}.row .hint{grid-column:1/-1;font-size:13px;color:var(--mute);margin-top:-4px}
+.row input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px;margin:0}
+.num{display:flex;align-items:center;gap:4px;justify-self:end}
+.num input{width:64px;font:16px Figtree,sans-serif;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);text-align:right}
+.num span{font-size:13px;color:var(--mute);width:16px}
+button,.seg label{font:600 15px Figtree,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;min-height:40px;padding:6px 14px;cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.primary{background:var(--green);color:#f2ead6;border-color:var(--green)}
+.seg{display:inline-flex;gap:0}.seg input{position:absolute;opacity:0}
+.seg label{border-radius:0;min-height:36px;padding:4px 12px}.seg label:first-of-type{border-radius:10px 0 0 10px}.seg label:last-of-type{border-radius:0 10px 10px 0}
+.seg input:checked+label{background:var(--green);color:#f2ead6;border-color:var(--green)}
+.seg input:focus-visible+label{outline:2px solid var(--acc)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.plates .row{grid-template-columns:24px minmax(0,1fr) 92px;margin:2px 0}.plates .row input[type=range]{grid-column:2/3;grid-row:1}.plates .row .num{grid-column:3;grid-row:1}.plates .row label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.lbl{display:block;font-size:15px;margin:10px 0 6px}.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-bottom:12px}
+.tile{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:5px;border-radius:12px;font-weight:500;font-size:13px}.tile canvas{width:100%;height:auto;border-radius:8px;display:block}
+.tile[aria-pressed=true]{border-color:var(--green);box-shadow:0 0 0 2px var(--acc)}
+.dot{width:22px;height:22px;border-radius:50%;background:#F2EAD6;border:2px solid var(--green);font-size:12px;display:grid;place-items:center;color:#1F4D3A;font-weight:700}
+.chk{display:flex;gap:10px;align-items:center;margin:8px 0;font-size:15px}.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.notes{margin:10px 0 0;padding:0;list-style:none;font-size:14px}.notes li{padding:4px 0;color:var(--mute)}.notes li.w{color:var(--warn);font-weight:600}
+.dl{position:sticky;bottom:-24px;background:var(--panel);padding:14px 0 10px;border-top:1px solid var(--line);margin-top:10px}
+.dl .bar{margin:0;flex:none}.bedrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;font-size:14px}.bedrow+.bedrow{border-top:1px solid var(--line)}.seg.wide{display:flex;margin:4px 0}.seg.wide label{flex:1;text-align:center}.hint{font-size:13px;color:var(--mute);margin:6px 0 10px}.lbl{display:block;font-size:15px;margin:8px 0 4px}select{width:100%;font:16px Figtree,sans-serif;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}.dl small{display:block;color:var(--mute);font-size:13px;margin-top:8px}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}.stage{min-height:62vh}aside{max-height:none;position:static;border-left:0;border-top:1px solid var(--line)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>Bonsai plate stand</h1><p>Drag the sliders, turn the model, download print-ready beds.</p></header>
+<div class="wrap">
+  <div class="stage" id="stage">
+    <div id="busy">Loading the 3D engine…</div>
+    <div class="views"><span class="vmode"><button id="wAsm" type="button" aria-pressed="true">Assembled</button><button id="wExp" type="button" aria-pressed="false">Exploded</button><button id="wBeds" type="button" aria-pressed="false">Print beds</button></span><span><button id="vFront" type="button">Front</button><button id="vTop" type="button">Top</button><button id="vIso" type="button">3D</button></span></div>
+    <div class="hud" id="hud"></div>
+  </div>
+  <aside>
+    <div class="bar">
+      <span class="seg" role="radiogroup" aria-label="Units"><input type="radio" name="u" id="uin" value="in" checked><label for="uin">inches</label><input type="radio" name="u" id="umm" value="mm"><label for="umm">mm</label></span>
+      <button id="reset" type="button">Reset</button>
+    </div>
+    <details open><summary>Printing</summary><div id="g-print"></div></details>
+    <details open><summary>Plates</summary>
+      <div class="plates" id="plates"></div>
+      <div class="bar"><button id="addP" type="button">+ Plate</button><button id="delP" type="button">− Plate</button></div>
+      <div id="g-plates"></div>
+    </details>
+    <details open><summary>Branches</summary><div id="g-branches"></div></details>
+    <details><summary>Trunk</summary><div id="g-trunk"></div></details>
+    <details><summary>Base</summary><div id="g-base"></div></details>
+    <details><summary>Fine details</summary><div id="g-fine"></div></details>
+    <ul class="notes" id="notes"></ul>
+    <div class="dl">
+      <div id="beds"></div>
+      <small id="dlmsg">3MF keeps every part as its own coloured object (A and B are the two halves); STL is one mesh per bed. No glue: the little square pins click the halves together, branches click into the trunk, the trunk clicks onto the base.</small>
+    </div>
+  </aside>
+</div>
+<script type="module">
+import * as THREE from './vendor/three.module.min.js';
+import { OrbitControls } from './vendor/OrbitControls.js';
+import Module from './vendor/manifold.js';
+import { build, pack, stl, threemf, mul, T, DEFAULTS, PATTERNS, BARKS, overhangs } from './geometry.js';
+{
+const $ = id => document.getElementById(id);
+const IN = 25.4, KEY = 'bonsai-stand-v4';
+const BEDS = {
+  bambu: { name: 'Bambu Lab X1 / P1 / A1 — 256 mm', w: 256, d: 256, h: 256 },
+  mini: { name: 'Bambu Lab A1 mini — 180 mm', w: 180, d: 180, h: 180 },
+  mk4: { name: 'Prusa MK4 — 250 × 210 mm', w: 250, d: 210, h: 220 },
+  core: { name: 'Prusa Core One — 250 × 220 mm', w: 250, d: 220, h: 270 },
+  ender: { name: 'Ender-3 and other 220 mm', w: 220, d: 220, h: 250 },
+  big: { name: 'Large 350 mm (Voron, K1 Max…)', w: 350, d: 350, h: 340 },
+};
+const DEF = { ...DEFAULTS, bed: 'bambu', split: true };
+// slider list: key, label, group, min, max, step (mm or deg), kind, hint
+const SL = [
+  ['fit', 'Joint fit', 'print', 0.05, 0.4, 0.01, 'mmonly', 'Play per side where a branch plugs into the trunk and plates sit on pegs. More if too tight, less if loose.'],
+  ['plate_d', 'Plate size', 'plates', 40, 150, 0.5, 'len'],
+  ['rim_h', 'Rim height', 'plates', 0, 15, 0.1, 'len', 'Height of the lip around the plate.'],
+  ['item_height', 'Space above each plate', 'plates', 0, 200, 0.5, 'len', 'Plates closer than this in height are kept apart from above.'],
+  ['rotate', 'Turn all branches', 'branches', -180, 180, 1, 'deg', 'Spins every branch around the trunk.'],
+  ['twist', 'Turn between branches', 'branches', -180, 180, 1, 'deg', '0 = all to one side, 180 = left-right, ±137 = natural spiral.'],
+  ['reach', 'Distance from trunk', 'branches', 0, 80, 0.5, 'len', 'Moves every branch plate further out.'],
+  ['branch_d', 'Branch thickness', 'branches', 6, 30, 0.5, 'len'],
+  ['trunk_d', 'Trunk thickness', 'trunk', 14, 60, 0.5, 'len'],
+  ['lean', 'Lean', 'trunk', 0, 80, 0.5, 'len', 'How far the top plate sits from the centre.'],
+  ['lean_dir', 'Lean direction', 'trunk', 0, 359, 1, 'deg'],
+  ['bulge', 'S-curve', 'trunk', -40, 40, 0.5, 'len'],
+  ['flare', 'Root flare', 'trunk', 0, 2, 0.05, 'x'],
+  ['base_d', 'Base size', 'base', 60, 250, 0.5, 'len'],
+  ['base_h', 'Base height', 'base', 6, 30, 0.5, 'len'],
+  ['plate_t', 'Plate thickness', 'fine', 3, 10, 0.1, 'len'],
+  ['branch_rise', 'Branch rise', 'fine', 8, 80, 0.5, 'len'],
+  ['branch_dip', 'Branch sag', 'fine', 0, 30, 0.5, 'len'],
+  ['pad_d', 'Pad under plate', 'fine', 10, 60, 0.5, 'len'],
+];
+let P = load(), units = P._units || 'in';
+function load() { try { const s = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem('bonsai-stand-v3')); if (s && Array.isArray(s.heights)) return { ...DEF, ...s }; } catch {} return structuredClone(DEF); }
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ ...P, _units: units })); } catch {} }
+const show = (v, kind) => kind === 'len' && units === 'in' ? +(v / IN).toFixed(2) : kind === 'deg' ? Math.round(v) : +(+v).toFixed(2);
+const unitTxt = kind => kind === 'len' ? (units === 'in' ? 'in' : 'mm') : kind === 'deg' ? '°' : kind === 'mmonly' ? 'mm' : '';
+const parse = (v, kind) => kind === 'len' && units === 'in' ? v * IN : +v;
+
+function row(id, label, kind, min, max, step, val, hint, lead = '') {
+  return `<div class="row">${lead}<label for="${id}">${label}</label><span class="num"><input id="${id}n" inputmode="decimal" value="${show(val, kind)}" aria-label="${label}"><span>${unitTxt(kind)}</span></span>
+  <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}" data-kind="${kind}">${hint ? `<div class="hint">${hint}</div>` : ''}</div>`;
+}
+const sliders = g => SL.filter(s => s[2] === g).map(([k, l, , mi, ma, st, kind, h]) => row('s_' + k, l, kind, mi, ma, st, P[k], h)).join('');
+function render() {
+  const kit = P.mode === 'kit';
+  $('g-print').innerHTML = `
+    <div class="seg wide" role="radiogroup" aria-label="Build"><input type="radio" name="mode" id="mkit" value="kit" ${kit ? 'checked' : ''}><label for="mkit">Snap-together kit</label><input type="radio" name="mode" id="mone" value="one" ${kit ? '' : 'checked'}><label for="mone">One piece</label></div>
+    <p class="hint">${kit ? 'Trunk and every branch are split down the middle so each half lies flat on the bed — no supports, smooth round shapes. Push the little square pins into one half and press the other half on — the split pins click in. Then click each branch into the trunk and the trunk onto the base. No glue; pull firmly to take it apart.' : 'The tree prints in one piece upright and needs supports under the branches.'}</p>
+    <label class="lbl" for="bed">Printer</label>
+    <select id="bed">${Object.entries(BEDS).map(([k, b]) => `<option value="${k}" ${P.bed === k ? 'selected' : ''}>${b.name}</option>`).join('')}</select>
+    <label class="chk"><input type="checkbox" id="c_split" ${P.split ? 'checked' : ''}>Plates on their own bed (second colour)</label>
+    ${kit ? sliders('print') : `<label class="chk"><input type="checkbox" id="c_pegs" ${P.pegs ? 'checked' : ''}>Print plates separately (two colours)</label>`}`;
+  for (const g of ['plates', 'branches', 'trunk', 'base', 'fine'])
+    $('g-' + g).innerHTML = sliders(g)
+      + (g === 'branches' ? `<label class="chk"><input type="checkbox" id="c_auto" ${P.auto_turn ? 'checked' : ''}>Turn branches a little if plates would clash</label>` : '');
+  $('g-plates').insertAdjacentHTML('afterbegin', tiles('pattern', 'Side pattern', PATTERNS));
+  if (kit) $('g-trunk').insertAdjacentHTML('afterbegin', tiles('bark', 'Tree surface', BARKS));
+  drawTiles();
+  $('plates').innerHTML = P.heights.map((h, i) => row('h_' + i, `Plate ${i + 1} height`, 'len', 20, 320, 0.5, h, '', `<span class="dot">${i + 1}</span>`)).join('');
+  $('delP').disabled = P.heights.length < 2; $('addP').disabled = P.heights.length > 7;
+}
+// picture tiles, drawn from the same functions that shape the model
+function tiles(k, label, set) {
+  return `<div class="lbl" id="l_${k}">${label}</div><div class="tiles" role="group" aria-labelledby="l_${k}">${Object.entries(set).map(([v, o]) =>
+    `<button type="button" class="tile" data-k="${k}" data-v="${v}" aria-pressed="${P[k] === v}"><canvas width="132" height="84" aria-hidden="true"></canvas><span>${o.name}</span></button>`).join('')}</div>`;
+}
+function shade(cv, H, W, depth, fn, round, col) {   // fn(x,y) -> 0..1 groove; light from the upper left
+  const g = cv.getContext('2d'), im = g.createImageData(cv.width, cv.height), e = W / cv.width;
+  for (let py = 0; py < cv.height; py++) for (let px = 0; px < cv.width; px++) {
+    const x = px * e, y = (1 - py / cv.height) * H, v = fn(x, y);
+    const nx = depth * (fn(x + e, y) - v) / e, ny = depth * (fn(x, y + e) - v) / e;
+    let l = 0.78 + 0.5 * (-nx * 0.6 + ny * 0.8) - 0.25 * v;
+    if (round) { const a = (px / cv.width - 0.5) * Math.PI * 0.92; l *= 0.5 + 0.55 * Math.cos(a - 0.35); }
+    const i = (py * cv.width + px) * 4; for (let c = 0; c < 3; c++) im.data[i + c] = Math.max(0, Math.min(255, col[c] * l));
+    im.data[i + 3] = 255; }
+  g.putImageData(im, 0, 0);
+}
+function drawTiles() {
+  document.querySelectorAll('.tile').forEach(b => {
+    const cv = b.querySelector('canvas'), k = b.dataset.k, v = b.dataset.v;
+    if (k === 'pattern') { const o = PATTERNS[v], Hb = 5.1;
+      shade(cv, 8, 8 * cv.width / cv.height, 1.4, (x, y) => { const z = y - 1.45; if (z < 0 || z > Hb || !o.f) return 0;
+        return o.f(x, z, Hb) * Math.min(1, z / 0.7, (Hb - z) / 0.7); }, false, [242, 234, 214]); }
+    else { const o = BARKS[v], C = 70;
+      shade(cv, 40, 40 * cv.width / cv.height, 2.4, (x, y) => o.f ? o.f(x / C * 2 * Math.PI, y, C) : 0, true, [74, 140, 104]); }
+  });
+}
+const bedLabel = items => { const pins = items.filter(i => i.p.pin).length, rest = items.filter(i => !i.p.pin).map(i => i.p.name);
+  return [...rest, ...(pins ? [pins + ' snap pin' + (pins > 1 ? 's' : '')] : [])].join(', '); };
+function set(id, v) { if (id.startsWith('h_')) P.heights[+id.slice(2)] = v; else P[id.slice(2)] = v; }
+const aside = document.querySelector('aside');
+aside.addEventListener('click', e => {
+  const b = e.target.closest('.tile'); if (!b) return;
+  P[b.dataset.k] = b.dataset.v; b.parentNode.querySelectorAll('.tile').forEach(x => x.setAttribute('aria-pressed', x === b)); schedule();
+});
+aside.addEventListener('input', e => {
+  const t = e.target;
+  if (t.type === 'range') { set(t.id, +t.value); $(t.id + 'n').value = show(+t.value, t.dataset.kind); }
+  else if (t.id === 'c_auto') P.auto_turn = t.checked;
+  else if (t.id === 'c_pegs') P.pegs = t.checked;
+  else if (t.id === 'c_split') P.split = t.checked;
+  else if (t.id === 'bed') P.bed = t.value;
+  else if (t.name === 'u') { units = t.value; render(); }
+  else if (t.name === 'mode') { P.mode = t.value; render(); }
+  else return;
+  schedule();
+});
+aside.addEventListener('change', e => {
+  const t = e.target; if (!t.id.endsWith('n') || !$(t.id.slice(0, -1))) return;
+  const r = $(t.id.slice(0, -1)), v = parse(parseFloat(t.value), r.dataset.kind);
+  if (!isFinite(v)) { t.value = show(+r.value, r.dataset.kind); return; }
+  set(r.id, v); r.value = v; schedule();
+});
+$('addP').onclick = () => { const top = Math.max(...P.heights); P.heights.push(Math.min(top + 40, 320)); render(); fitted = false; schedule(); };
+$('delP').onclick = () => { P.heights.pop(); render(); fitted = false; schedule(); };
+$('reset').onclick = () => { P = structuredClone(DEF); render(); fitted = false; schedule(); };
+$(units === 'in' ? 'uin' : 'umm').checked = true;
+render();
+
+// ---------- 3D ----------
+const stage = $('stage'), renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, 5, 8000);
+const world = new THREE.Group(); world.rotation.x = -Math.PI / 2; scene.add(world);
+scene.add(new THREE.HemisphereLight(0xfff6e0, 0x3a4a3f, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(-160, 320, 220); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; scene.add(sun, sun.target);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(1400, 64), new THREE.ShadowMaterial({ opacity: 0.22 }));
+floor.rotation.x = -Math.PI / 2; floor.position.y = -0.6; floor.receiveShadow = true; scene.add(floor);
+const ctl = new OrbitControls(cam, renderer.domElement); ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI * 0.495;
+const mats = { tree: new THREE.MeshStandardMaterial({ color: 0x1F4D3A, roughness: 0.72 }), plate: new THREE.MeshStandardMaterial({ color: 0xF2EAD6, roughness: 0.55 }) };
+const bedMat = new THREE.MeshStandardMaterial({ color: 0x9aa39c, roughness: 0.9, transparent: true, opacity: 0.55 });
+let meshes = [], view = 'asm', cview = 'iso', last = null, packed = null;
+const geoCache = new Map();
+function geo(m) {
+  if (geoCache.has(m)) return geoCache.get(m);
+  const g = new THREE.BufferGeometry(), np = m.numProp, v = m.vertProperties, n = v.length / np;
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) { pos[i * 3 + a] = v[i * np + a]; nor[i * 3 + a] = v[i * np + 3 + a]; }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setIndex(new THREE.BufferAttribute(m.triVerts, 1)); geoCache.set(m, g); return g;
+}
+const m4 = M => new THREE.Matrix4().set(...M, 0, 0, 0, 1);
+const bed = () => BEDS[P.bed] || BEDS.bambu, BEDGAP = 40;
+function show3d() {
+  for (const m of meshes) world.remove(m);
+  for (const g of new Set(geoCache.values())) g.dispose(); geoCache.clear();
+  meshes = [];
+  if (!last) return;
+  if (view === 'beds') {
+    const b = bed();
+    packed.beds.forEach((items, k) => {
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.d, 1), bedMat);
+      plate.position.set(k * (b.w + BEDGAP) + b.w / 2, b.d / 2, -0.5); plate.receiveShadow = true; meshes.push(plate);
+      for (const it of items) { const m = new THREE.Mesh(geo(it.p.mesh), mats[it.p.kind]); m.matrixAutoUpdate = false; m.matrix.copy(m4(mul(T(k * (b.w + BEDGAP), 0, 0), it.M))); meshes.push(m); }
+    });
+  } else for (const p of last.parts) {
+    const m = new THREE.Mesh(geo(p.mesh), mats[p.kind]); m.matrixAutoUpdate = false;
+    m.matrix.copy(m4(view === 'exp' ? mul(T(...p.explode), p.asm) : p.asm)); meshes.push(m);
+  }
+  for (const m of meshes) { m.castShadow = m.receiveShadow = true; world.add(m); }
+}
+let fitted = false;
+function fit(kind = cview) {
+  cview = kind;
+  let cx = 0, cy = 0, h, s;
+  if (view === 'beds' && packed) {
+    const b = bed(), tw = packed.beds.length * (b.w + BEDGAP) - BEDGAP; cx = tw / 2; cy = b.d / 2; h = 40;
+    s = Math.max(tw / Math.min(1.6, cam.aspect), b.d) * 1.9;
+  } else {
+    h = Math.max(...P.heights) + (view === 'exp' ? 40 : 0);
+    const R = Math.max(P.base_d, P.plate_d * 2.4) / 2; s = Math.max(h, R * 2) * 2.6 / Math.min(1, cam.aspect * 0.9);
+  }
+  // print coords (x, y, z) are (x, z, -y) on screen
+  ctl.target.set(cx, h * 0.45, -cy);
+  if (kind === 'front') cam.position.set(cx, h * 0.45, -cy + s); else if (kind === 'top') cam.position.set(cx, s * 1.1, -cy + 0.01);
+  else cam.position.set(cx + s * 0.55, h * 0.45 + s * 0.42, -cy + s * 0.75);
+  sun.position.set(cx - 160, 320, -cy + 220); sun.target.position.set(cx, 0, -cy);
+  const ext = Math.max(260, s * 0.6); Object.assign(sun.shadow.camera, { left: -ext, right: ext, top: ext, bottom: -ext, near: 10, far: 2000 }); sun.shadow.camera.updateProjectionMatrix();
+  ctl.update();
+}
+for (const [id, v] of [['wAsm', 'asm'], ['wExp', 'exp'], ['wBeds', 'beds']])
+  $(id).onclick = () => { view = v; document.querySelectorAll('.vmode button').forEach(b => b.setAttribute('aria-pressed', b.id === id)); show3d(); fit(); };
+$('vFront').onclick = () => fit('front'); $('vTop').onclick = () => fit('top'); $('vIso').onclick = () => fit('iso');
+function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+const ro = new ResizeObserver(resize); ro.observe(stage); resize();
+renderer.setAnimationLoop(() => { ctl.update(); renderer.render(scene, cam); });
+
+// ---------- build loop ----------
+let wasm = null, timer = 0;
+function schedule() { save(); clearTimeout(timer); timer = setTimeout(run, 60); }
+function fmt(mm) { return units === 'in' ? `${(mm / IN).toFixed(2)} in` : `${mm.toFixed(1)} mm`; }
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+function run() {
+  if (!wasm) return;
+  try {
+    last = build(wasm, P); packed = pack(last.parts, bed(), P.split);
+    show3d(); if (!fitted || view === 'beds') { fit(); fitted = true; }
+    $('busy').textContent = '';
+    const L = last.L, maxR = Math.max(...P.heights.map((_, i) => Math.hypot(...L.C(i)) + P.plate_d / 2), P.base_d / 2);
+    $('hud').innerHTML = `<span class="chip">Height <b>${fmt(Math.max(...P.heights))}</b></span><span class="chip">Footprint <b>${fmt(maxR * 2)}</b></span><span class="chip"><b>${last.parts.length}</b> parts on <b>${packed.beds.length}</b> bed${packed.beds.length > 1 ? 's' : ''}</span>`;
+    const oh = overhangs(last.parts).filter(o => o.steep > 25).map(o => ({ warn: false, text: `${o.name} has ${Math.round(o.steep)} mm² of steep overhang${P.mode === 'kit' ? '' : ' — use supports'}.` }));
+    $('notes').innerHTML = [...L.notes, ...packed.notes, ...oh].map(n => `<li class="${n.warn ? 'w' : ''}">${esc(n.text)}</li>`).join('');
+    $('beds').innerHTML = packed.beds.map((items, k) => `<div class="bedrow"><span><b>Bed ${k + 1}</b> · ${esc(bedLabel(items))}</span>
+      <span class="bar"><button class="primary" type="button" data-bed="${k}" data-f="3mf">3MF</button><button type="button" data-bed="${k}" data-f="stl">STL</button></span></div>`).join('');
+  } catch (e) { $('busy').textContent = 'This combination does not build — try moving the last slider back.'; console.error(e); }
+}
+Module().then(m => { m.setup(); wasm = m; run(); }).catch(e => { $('busy').textContent = 'The 3D engine did not load in this browser.'; console.error(e); });
+
+// ---------- downloads ----------
+let dl = null;
+if (window.claude?.use) window.claude.use('downloads').then(d => dl = d).catch(() => {});
+async function saveFile(name, bytes, type) {
+  try {
+    if (dl) await dl.save({ filename: name, data: new Blob([bytes], { type }) });
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+    $('dlmsg').textContent = name + ' saved.';
+  } catch (e) { $('dlmsg').textContent = 'The download was not saved (' + (e.message || e) + ').'; }
+}
+$('beds').addEventListener('click', e => {
+  const b = e.target.closest('button[data-bed]'); if (!b || !wasm) return;
+  const k = +b.dataset.bed, f = b.dataset.f;
+  $('dlmsg').textContent = `Preparing bed ${k + 1} in full detail…`;
+  setTimeout(() => {
+    const r = build(wasm, P, { fine: true }), pk = pack(r.parts, bed(), P.split), items = pk.beds[k];
+    if (!items) { $('dlmsg').textContent = 'The layout changed, try again.'; return; }
+    const name = `bonsai-stand-bed${k + 1}.${f}`;
+    if (f === 'stl') saveFile(name, stl(items), 'model/stl');
+    else saveFile(name, threemf(items, { tree: '#1F4D3A', plate: '#F2EAD6' }), 'model/3mf');
+  }, 30);
+});
+}
+</script>
+</body>
+</html>
