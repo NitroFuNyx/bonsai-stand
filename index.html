@@ -59,6 +59,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 .dl .bar{margin:0;flex:none}.bedrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;font-size:14px}.bedrow+.bedrow{border-top:1px solid var(--line)}.seg.wide{display:flex;margin:4px 0}.seg.wide label{flex:1;text-align:center}.hint{font-size:13px;color:var(--mute);margin:6px 0 10px}.lbl{display:block;font-size:15px;margin:8px 0 4px}select{width:100%;font:16px Figtree,sans-serif;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}.dl small{display:block;color:var(--mute);font-size:13px;margin-top:8px}
 @media(max-width:860px){.wrap{grid-template-columns:1fr}.stage{min-height:62vh}aside{max-height:none;position:static;border-left:0;border-top:1px solid var(--line)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.code{border-bottom:1px solid var(--line);padding-bottom:8px}.code .bar{margin:6px 0 0;flex-wrap:nowrap}.code input{flex:1;font:14px monospace;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 html:not(.files) .dl{display:none}
 </style>
 </head>
@@ -74,6 +75,12 @@ html:not(.files) .dl{display:none}
     <div class="bar">
       <span class="seg" role="radiogroup" aria-label="Units"><input type="radio" name="u" id="uin" value="in" checked><label for="uin">inches</label><input type="radio" name="u" id="umm" value="mm"><label for="umm">mm</label></span>
       <button id="reset" type="button">Reset</button>
+    </div>
+    <div class="code">
+      <label class="lbl" for="code">Configuration code</label>
+      <p class="hint">Copy the code to save or send this exact design. Paste a code and press Apply to load it.</p>
+      <div class="bar"><input id="code" spellcheck="false" autocomplete="off" placeholder="Paste a code here"><button id="codeApply" type="button">Apply</button></div>
+      <div class="bar"><button class="primary" id="codeCopy" type="button">Copy code</button><span class="hint" id="codeMsg" role="status"></span></div>
     </div>
     <details open><summary>Printing</summary><div id="g-print"></div></details>
     <details open><summary>Plates</summary>
@@ -219,6 +226,36 @@ $('delP').onclick = () => { P.heights.pop(); render(); fitted = false; schedule(
 $('reset').onclick = () => { P = structuredClone(DEF); render(); fitted = false; schedule(); };
 $(units === 'in' ? 'uin' : 'umm').checked = true;
 render();
+
+// ---------- configuration code ----------
+// The code holds the design only; printer, bed split and joint fit stay as set on this computer.
+const CODE_KEYS = Object.keys(DEFAULTS).filter(k => k !== 'fit');
+const makeCode = () => 'BS1.' + btoa(JSON.stringify(Object.fromEntries(CODE_KEYS.map(k => [k, P[k]]))));
+function readCode(text) {
+  const t = text.replace(/\s+/g, '');
+  if (!t.startsWith('BS1.')) throw new Error('bad code');
+  const o = JSON.parse(atob(t.slice(4))), num = v => typeof v === 'number' && Math.abs(v) <= 1000;
+  const out = {};
+  for (const k of CODE_KEYS) {
+    const v = o[k], d = DEFAULTS[k];
+    const ok = k === 'heights' ? Array.isArray(v) && v.length >= 1 && v.length <= 8 && v.every(num)
+      : k === 'pattern' ? Object.hasOwn(PATTERNS, v) : k === 'bark' ? Object.hasOwn(BARKS, v)
+      : k === 'mode' ? v === 'kit' || v === 'one' : typeof d === 'number' ? num(v) : typeof v === typeof d;
+    if (!ok) throw new Error('bad ' + k);
+    out[k] = v;
+  }
+  return out;
+}
+$('codeCopy').onclick = async () => {
+  const c = makeCode(); $('code').value = c;
+  try { await navigator.clipboard.writeText(c); $('codeMsg').textContent = 'Copied.'; }
+  catch { $('code').select(); $('codeMsg').textContent = 'Press Ctrl+C to copy.'; }
+};
+$('codeApply').onclick = () => {
+  let c; try { c = readCode($('code').value); } catch { $('codeMsg').textContent = 'This code is incomplete or damaged.'; return; }
+  P = { ...P, ...c }; render(); fitted = false; schedule(); $('codeMsg').textContent = 'Design loaded.';
+};
+$('code').onkeydown = e => { if (e.key === 'Enter') $('codeApply').click(); };
 
 // ---------- 3D ----------
 const stage = $('stage'), renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
