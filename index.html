@@ -85,6 +85,7 @@ html:not(.files) .dl{display:none}
     <details open><summary>Printing</summary><div id="g-print"></div></details>
     <details open><summary>Plates</summary>
       <div class="plates" id="plates"></div>
+      <div class="lbl">Place a plate under another one</div><div id="under"></div>
       <div class="bar"><button id="addP" type="button">+ Plate</button><button id="delP" type="button">− Plate</button></div>
       <div id="g-plates"></div>
     </details>
@@ -126,7 +127,9 @@ const SL = [
   ['rotate', 'Turn all branches', 'branches', -180, 180, 1, 'deg', 'Spins every branch around the trunk.'],
   ['twist', 'Turn between branches', 'branches', -180, 180, 1, 'deg', '0 = all to one side, 180 = left-right, ±137 = natural spiral.'],
   ['reach', 'Distance from trunk', 'branches', 0, 80, 0.5, 'len', 'Moves every branch plate further out.'],
-  ['branch_d', 'Branch thickness', 'branches', 6, 30, 0.5, 'len'],
+  ['branch_d', 'Branch end thickness', 'branches', 3, 30, 0.5, 'len', 'Thickness of the branch where it meets its plate.'],
+  ['branch_taper', 'Branch taper', 'branches', 0.5, 5, 0.1, 'x', 'Higher = the branch gets thin sooner, so most of it is as thin as the end.'],
+  ['pad_d', 'Flare under plate', 'branches', 4, 60, 0.5, 'len', 'Width of the widening right under the plate. Make it small for a thin end.'],
   ['trunk_d', 'Trunk thickness', 'trunk', 14, 60, 0.5, 'len'],
   ['lean', 'Lean', 'trunk', 0, 80, 0.5, 'len', 'How far the top plate sits from the centre.'],
   ['lean_dir', 'Lean direction', 'trunk', 0, 359, 1, 'deg'],
@@ -137,10 +140,9 @@ const SL = [
   ['plate_t', 'Plate thickness', 'fine', 3, 10, 0.1, 'len'],
   ['branch_rise', 'Branch rise', 'fine', 8, 80, 0.5, 'len'],
   ['branch_dip', 'Branch sag', 'fine', 0, 30, 0.5, 'len'],
-  ['pad_d', 'Pad under plate', 'fine', 10, 60, 0.5, 'len'],
 ];
 let P = load(), units = P._units || 'in';
-function load() { try { const s = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem('bonsai-stand-v3')); if (s && Array.isArray(s.heights)) return { ...DEF, ...s }; } catch {} return structuredClone(DEF); }
+function load() { try { const s = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem('bonsai-stand-v3')); if (s && Array.isArray(s.heights)) return { ...DEF, ...s, under: [...(s.under || [])] }; } catch {} return structuredClone(DEF); }
 function save() { try { localStorage.setItem(KEY, JSON.stringify({ ...P, _units: units })); } catch {} }
 const show = (v, kind) => kind === 'len' && units === 'in' ? +(v / IN).toFixed(2) : kind === 'deg' ? Math.round(v) : +(+v).toFixed(2);
 const unitTxt = kind => kind === 'len' ? (units === 'in' ? 'in' : 'mm') : kind === 'deg' ? '°' : kind === 'mmonly' ? 'mm' : '';
@@ -167,7 +169,9 @@ function render() {
   if (kit) $('g-trunk').insertAdjacentHTML('afterbegin', tiles('bark', 'Tree surface', BARKS));
   drawTiles();
   $('plates').innerHTML = P.heights.map((h, i) => row('h_' + i, `Plate ${i + 1} height`, 'len', 20, 320, 0.5, h, '', `<span class="dot">${i + 1}</span>`)).join('');
-  $('delP').disabled = P.heights.length < 2; $('addP').disabled = P.heights.length > 7;
+  P.under = P.heights.map((_, i) => (P.under || [])[i] || 0);
+  $('under').innerHTML = P.heights.length < 2 ? '' : P.heights.map((_, i) => `<label class="chk">Plate ${i + 1}: <select id="u_${i}"><option value="0">automatic place</option>${P.heights.map((__, j) => j === i ? '' : `<option value="${j + 1}" ${P.under[i] === j + 1 ? 'selected' : ''}>directly under plate ${j + 1}</option>`).join('')}</select></label>`).join('');
+  $('delP').disabled =P.heights.length < 2; $('addP').disabled = P.heights.length > 7;
 }
 // picture tiles, drawn from the same functions that shape the model
 function tiles(k, label, set) {
@@ -206,6 +210,7 @@ aside.addEventListener('click', e => {
 aside.addEventListener('input', e => {
   const t = e.target;
   if (t.type === 'range') { set(t.id, +t.value); $(t.id + 'n').value = show(+t.value, t.dataset.kind); }
+  else if (t.id.startsWith('u_')) P.under[+t.id.slice(2)] = +t.value;
   else if (t.id === 'c_auto') P.auto_turn = t.checked;
   else if (t.id === 'c_pegs') P.pegs = t.checked;
   else if (t.id === 'c_split') P.split = t.checked;
@@ -221,8 +226,8 @@ aside.addEventListener('change', e => {
   if (!isFinite(v)) { t.value = show(+r.value, r.dataset.kind); return; }
   set(r.id, v); r.value = v; schedule();
 });
-$('addP').onclick = () => { const top = Math.max(...P.heights); P.heights.push(Math.min(top + 40, 320)); render(); fitted = false; schedule(); };
-$('delP').onclick = () => { P.heights.pop(); render(); fitted = false; schedule(); };
+$('addP').onclick = () => { const top = Math.max(...P.heights); P.heights.push(Math.min(top + 40, 320)); P.under.push(0); render(); fitted = false; schedule(); };
+$('delP').onclick = () => { P.heights.pop(); P.under.pop(); render(); fitted = false; schedule(); };
 $('reset').onclick = () => { P = structuredClone(DEF); render(); fitted = false; schedule(); };
 $(units === 'in' ? 'uin' : 'umm').checked = true;
 render();
@@ -238,8 +243,10 @@ function readCode(text) {
   const out = {};
   for (const k of CODE_KEYS) {
     const v = o[k], d = DEFAULTS[k];
+    if (v === undefined) { out[k] = structuredClone(d); continue; }   // codes saved before this option existed
     const ok = k === 'heights' ? Array.isArray(v) && v.length >= 1 && v.length <= 8 && v.every(num)
       : k === 'pattern' ? Object.hasOwn(PATTERNS, v) : k === 'bark' ? Object.hasOwn(BARKS, v)
+      : k === 'under' ? Array.isArray(v) && v.length <= 8 && v.every(num)
       : k === 'mode' ? v === 'kit' || v === 'one' : typeof d === 'number' ? num(v) : typeof v === typeof d;
     if (!ok) throw new Error('bad ' + k);
     out[k] = v;

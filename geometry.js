@@ -19,7 +19,7 @@ export const DEFAULTS = {
   bark: 'smooth',    // tree surface
   base_d: 127, base_h: 14,
   trunk_d: 32, trunk_top: 20, lean: 22, lean_dir: 20, bulge: 12, flare: 1,
-  branch_d: 14, branch_rise: 30, branch_dip: 6, pad_d: 24, pad_h: 5,
+  branch_d: 14, branch_taper: 1.5, under: [0, 0, 0, 0], branch_rise: 30, branch_dip: 6, pad_d: 24, pad_h: 5,
   pegs: true, peg_d: 8, peg_h: 3, peg_clear: 0.2,
   mode: 'kit',        // kit = halves + plug-in branches, one = one tree + plates
   fit: 0.15,          // clearance per side in kit joints
@@ -89,8 +89,10 @@ export function layout(P) {
   };
   const turns = P.auto_turn ? [...Array(19).keys()].map(k => (k % 2 ? -1 : 1) * 5 * Math.ceil(k / 2)) : [0];
   const placed = new Map([[top, tip]]);
+  const underOf = i => { const j = (P.under || [])[i] - 1; return Number.isInteger(j) && j >= 0 && j < n && j !== i && H(j) > H(i) ? j : -1; };
   for (const i of [...up].reverse().slice(1)) {   // highest branch first, like the .scad
     const acc = [...placed];
+    if (underOf(i) >= 0 && placed.has(underOf(i))) { placed.set(i, placed.get(underOf(i))); continue; }   // user put this plate right under a higher one
     let best = null;
     for (const d of turns) {
       const [s, T, u] = reach_at(i, acc, ang[i] + d), c = [T[0] + s * u[0], T[1] + s * u[1]];
@@ -117,7 +119,7 @@ export function layout(P) {
     if (E[2] - re < P.base_h + 2) notes.push({ warn: true, text: `Plate ${i + 1} sits so low that its branch is flattened on the base — raise it a little.` });
     // the thick root may not rise into its own plate (low plates): cap the radius under the plate, blend out near the pad
     const Q = [P0, P1, P2, E], zcap = zb(i) - 1.5;
-    const b = { E, P0, u, Q, rs, re, r: v => { const raw = re + (rs - re) * (1 - v) ** 1.5, w = sstep(0.6, 0.85, v), lim = Math.max(re, zcap - bez3(Q, v)[2]);
+    const b = { E, P0, u, Q, rs, re, r: v => { const raw = re + (rs - re) * (1 - v) ** P.branch_taper, w = sstep(0.6, 0.85, v), lim = Math.max(re, zcap - bez3(Q, v)[2]);
       return (1 - w) * Math.min(raw, lim) + w * raw; } };
     // first point of the branch centre line that is clear of trunk and root flare
     let X = E, Rx = trunk_r(t0), tx = 1;
@@ -170,6 +172,9 @@ export function layout(P) {
   }
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
     const d = norm2([C(i)[0] - C(j)[0], C(i)[1] - C(j)[1]]);
+    const stacked = (a, b) => underOf(a) === b || underOf(b) === a;
+    if (stacked(i, j)) { const lo = H(i) < H(j) ? i : j, hi = lo === i ? j : i;
+      if (zb(hi) - H(lo) < P.pad_h + 2) notes.push({ warn: true, text: `Plate ${lo + 1} is too close under plate ${hi + 1} — raise plate ${hi + 1} or lower plate ${lo + 1}.` }); continue; }
     if (too_close(i, j) && d < P.plate_d - 0.01) notes.push({ warn: true, text: `Plates ${i + 1} and ${j + 1} overlap with less free height than you asked for.` });
   }
   const R = P.base_d / 2;
